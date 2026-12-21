@@ -47,7 +47,7 @@ jobs:
           node-version: "20"
 
       - name: Install MathML converter
-        run: npm install --no-save mathjax-full@3.2.2
+        run: npm install --no-save mathjax@3.2.2
 
       - name: Build Biology 2e EPUB
         shell: bash
