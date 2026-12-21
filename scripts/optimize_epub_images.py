@@ -6,8 +6,8 @@ import io
 import sys
 
 ROOTS = [Path("build") / sys.argv[-1]] if len(sys.argv) > 1 else [Path("build/biology-2e"), Path("build/concepts-biology")]
-JPEG_QUALITY = 86
-PHOTO_PNG_QUALITY = 90
+JPEG_QUALITY = 82
+PHOTO_PNG_QUALITY = 88
 total_before = total_after = converted = recompressed = kept_png = 0
 
 for root in ROOTS:
@@ -28,7 +28,7 @@ for root in ROOTS:
                         im = im.convert("RGB")
                     out = io.BytesIO()
                     im.save(out, format="JPEG", quality=JPEG_QUALITY,
-                            optimize=True, progressive=True, subsampling=0)
+                            optimize=False, progressive=False, subsampling=0)
                     data = out.getvalue()
                     if len(data) < before:
                         path.write_bytes(data)
