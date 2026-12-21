@@ -74,7 +74,7 @@ jobs:
 
           License: https://creativecommons.org/licenses/by-nc-sa/4.0/
           EOF
-          pandoc build/biology-2e/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=.:build/biology-2e --epub-cover-image=cover/biology-2e-cover.jpg --metadata title="Biology 2e" --metadata author="OpenStax" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Biology-2e.epub
+          pandoc build/biology-2e/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=build/biology-2e:. --epub-cover-image=cover/biology-2e-cover.jpg --metadata title="Biology 2e" --metadata author="OpenStax" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Biology-2e.epub
 
       - name: Build Concepts of Biology EPUB
         shell: bash
@@ -101,7 +101,7 @@ jobs:
 
           License: https://creativecommons.org/licenses/by-nc-sa/4.0/
           EOF
-          pandoc build/concepts-biology/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=.:build/concepts-biology --epub-cover-image=cover/concepts-biology-cover.jpg --metadata title="Concepts of Biology" --metadata author="Samantha Fowler; Rebecca Roush; James Wise" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Concepts-of-Biology.epub
+          pandoc build/concepts-biology/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=build/concepts-biology:. --epub-cover-image=cover/concepts-biology-cover.jpg --metadata title="Concepts of Biology" --metadata author="Samantha Fowler; Rebecca Roush; James Wise" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Concepts-of-Biology.epub
 
       - name: Validate EPUB archives and report
         run: |
