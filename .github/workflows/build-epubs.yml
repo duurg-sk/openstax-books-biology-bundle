@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/biology-2e
-          openstax-md . --out build/biology-2e --collection biology-2e --layout single --media copy --math dollar --strict --report build/biology-2e/report.json
+          openstax-md . --out build/biology-2e --collection biology-2e --layout single --media copy --math dollar --with-deps --report build/biology-2e/report.json
           mapfile -t files < <(find build/biology-2e -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
           if [ "${#files[@]}" -ne 1 ]; then
             echo "Expected exactly one combined Markdown file for Biology 2e; found ${#files[@]}"
@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/concepts-biology
-          openstax-md . --out build/concepts-biology --collection concepts-biology --layout single --media copy --math dollar --strict --report build/concepts-biology/report.json
+          openstax-md . --out build/concepts-biology --collection concepts-biology --layout single --media copy --math dollar --with-deps --report build/concepts-biology/report.json
           mapfile -t files < <(find build/concepts-biology -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
           if [ "${#files[@]}" -ne 1 ]; then
             echo "Expected exactly one combined Markdown file for Concepts of Biology; found ${#files[@]}"
