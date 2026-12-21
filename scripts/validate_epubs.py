@@ -107,7 +107,16 @@ for book in BOOKS:
         raw_math_count = 0
         image_refs = 0
         for xhtml_path in xhtml_paths + [nav_path]:
-            root = ET.fromstring(z.read(xhtml_path))
+            raw_xhtml = z.read(xhtml_path)
+            try:
+                root = ET.fromstring(raw_xhtml)
+            except ET.ParseError as error:
+                line_number, column = error.position
+                lines = raw_xhtml.decode("utf-8", errors="replace").splitlines()
+                context = lines[line_number - 1] if 0 < line_number <= len(lines) else ""
+                print(f"Malformed XHTML in {xhtml_path} at line {line_number}, column {column}:")
+                print(context[max(0, column - 240):column + 240])
+                raise
             ids = {node.attrib["id"] for node in root.iter() if "id" in node.attrib}
             all_ids[xhtml_path] = ids
             all_text.append(" ".join(root.itertext()))
