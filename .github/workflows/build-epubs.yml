@@ -39,7 +39,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y pandoc
           python -m pip install --upgrade pip
-          python -m pip install "openstax-md==0.2.0" Pillow
+          python -m pip install "openstax-md==0.2.0" Pillow Pillow
 
       - name: Set up MathML conversion
         uses: actions/setup-node@v4
@@ -55,6 +55,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/biology-2e
           openstax-md . --out build/biology-2e --collection biology-2e --layout single --media copy --math dollar --with-deps --report build/biology-2e/report.json
+          python scripts/optimize_epub_images.py biology-2e
           mapfile -t files < <(find build/biology-2e -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
           node scripts/convert-math-to-mathml.cjs "${files[@]}"
           python scripts/optimize_epub_images.py biology-2e
@@ -82,6 +83,7 @@ jobs:
           set -euo pipefail
           mkdir -p build/concepts-biology
           openstax-md . --out build/concepts-biology --collection concepts-biology --layout single --media copy --math dollar --with-deps --report build/concepts-biology/report.json
+          python scripts/optimize_epub_images.py concepts-biology
           mapfile -t files < <(find build/concepts-biology -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
           node scripts/convert-math-to-mathml.cjs "${files[@]}"
           python scripts/optimize_epub_images.py concepts-biology
