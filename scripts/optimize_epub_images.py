@@ -35,9 +35,13 @@ for root in ROOTS:
                 else:
                     # Keep diagrams, line art, and transparent images losslessly.
                     # Only convert very complex, opaque photographic PNGs to high-quality JPEG.
-                    colors = im.convert("RGB").getcolors(maxcolors=100000)
+                    # Classify using a small thumbnail; scanning every source pixel
+                    # in Python is unnecessarily expensive for this large textbook.
+                    sample = im.convert("RGB")
+                    sample.thumbnail((256, 256))
+                    colors = sample.getcolors(maxcolors=4096)
                     complex_photo = (not has_alpha and colors is None and
-                                     im.convert("RGB").entropy() >= 6.5 and
+                                     sample.entropy() >= 6.5 and
                                      im.width >= 700 and im.height >= 500)
                     if complex_photo:
                         rgb = im.convert("RGB")
