@@ -5,7 +5,7 @@ from PIL import Image
 import io
 import sys
 
-ROOTS = [Path("build/biology-2e"), Path("build/concepts-biology")]
+ROOTS = [Path("build") / sys.argv[-1]] if len(sys.argv) > 1 else [Path("build/biology-2e"), Path("build/concepts-biology")]
 JPEG_QUALITY = 86
 PHOTO_PNG_QUALITY = 90
 total_before = total_after = converted = recompressed = kept_png = 0
