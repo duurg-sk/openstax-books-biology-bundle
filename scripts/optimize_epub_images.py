@@ -16,6 +16,7 @@ for root in ROOTS:
             continue
         before = path.stat().st_size
         total_before += before
+        result_path = path
         try:
             with Image.open(path) as im:
                 im.load()
@@ -56,6 +57,7 @@ for root in ROOTS:
                                 raise RuntimeError(f"refusing to overwrite {new_path}")
                             new_path.write_bytes(data)
                             path.unlink()
+                            result_path = new_path
                             for md in root.glob("*.md"):
                                 text = md.read_text(encoding="utf-8")
                                 old_ref = path.relative_to(root).as_posix()
@@ -73,7 +75,7 @@ for root in ROOTS:
                         if len(data) < before:
                             path.write_bytes(data)
                         kept_png += 1
-            total_after += path.stat().st_size
+            total_after += result_path.stat().st_size
         except Exception as exc:
             raise SystemExit(f"Image optimization failed for {path}: {exc}") from exc
 
