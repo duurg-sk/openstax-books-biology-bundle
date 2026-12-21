@@ -1,0 +1,138 @@
+name: Build Biology EPUBs
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - epub-build
+    paths:
+      - "collections/**"
+      - "modules/**"
+      - "media/**"
+      - "scripts/**"
+      - "cover/**"
+      - ".github/workflows/build-epubs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out textbook source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install conversion tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc
+          python -m pip install --upgrade pip
+          python -m pip install "openstax-md==0.2.0" Pillow Pillow
+
+      - name: Set up MathML conversion
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install MathML converter
+        run: npm install --no-save mathjax@3.2.2
+
+      - name: Build Biology 2e EPUB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/biology-2e
+          openstax-md . --out build/biology-2e --collection biology-2e --layout single --media copy --math dollar --with-deps --report build/biology-2e/report.json
+          python scripts/optimize_epub_images.py biology-2e
+          mapfile -t files < <(find build/biology-2e -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
+          node scripts/convert-math-to-mathml.cjs "${files[@]}"
+          python scripts/optimize_epub_images.py biology-2e
+          if [ "${#files[@]}" -lt 1 ]; then
+            echo "No Markdown output found for Biology 2e"
+            find build/biology-2e -maxdepth 2 -type f -print
+            exit 1
+          fi
+          cat > build/biology-2e/edition-notes.md <<'EOF'
+          # About this digital edition
+
+          This EPUB is a format conversion of **Biology 2e**, published by OpenStax, Rice University.
+
+          Original textbook: https://openstax.org/details/books/biology-2e
+
+          The textbook content is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0). OpenStax and the original authors retain attribution. This converted edition is provided under the same license terms. It is not an official OpenStax EPUB.
+
+          License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+          EOF
+          pandoc build/biology-2e/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=build/biology-2e:. --epub-cover-image=cover/biology-2e-cover.jpg --metadata title="Biology 2e" --metadata author="OpenStax" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Biology-2e.epub
+
+      - name: Build Concepts of Biology EPUB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/concepts-biology
+          openstax-md . --out build/concepts-biology --collection concepts-biology --layout single --media copy --math dollar --with-deps --report build/concepts-biology/report.json
+          python scripts/optimize_epub_images.py concepts-biology
+          mapfile -t files < <(find build/concepts-biology -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
+          node scripts/convert-math-to-mathml.cjs "${files[@]}"
+          python scripts/optimize_epub_images.py concepts-biology
+          if [ "${#files[@]}" -lt 1 ]; then
+            echo "No Markdown output found for Concepts of Biology"
+            find build/concepts-biology -maxdepth 2 -type f -print
+            exit 1
+          fi
+          cat > build/concepts-biology/edition-notes.md <<'EOF'
+          # About this digital edition
+
+          This EPUB is a format conversion of **Concepts of Biology**, published by OpenStax, Rice University.
+
+          Original textbook: https://openstax.org/details/books/concepts-biology
+
+          The textbook content is licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0). OpenStax and the original authors retain attribution. This converted edition is provided under the same license terms. It is not an official OpenStax EPUB.
+
+          License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+          EOF
+          pandoc build/concepts-biology/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=build/concepts-biology:. --epub-cover-image=cover/concepts-biology-cover.jpg --metadata title="Concepts of Biology" --metadata author="Samantha Fowler; Rebecca Roush; James Wise" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Concepts-of-Biology.epub
+
+      - name: Validate EPUB archives and report
+        run: |
+          python scripts/repair_epub_links.py
+          python scripts/validate_epubs.py
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          for path in (Path("build/Biology-2e.epub"), Path("build/Concepts-of-Biology.epub")):
+              if not path.is_file() or path.stat().st_size < 100_000:
+                  raise SystemExit(f"Missing or unexpectedly small EPUB: {path}")
+              with ZipFile(path) as z:
+                  names = z.namelist()
+                  assert "mimetype" in names, f"{path}: missing mimetype"
+                  assert "META-INF/container.xml" in names, f"{path}: missing EPUB container"
+                  assert any(n.endswith("nav.xhtml") for n in names), f"{path}: missing EPUB navigation"
+                  bad = z.testzip()
+                  assert bad is None, f"{path}: corrupt ZIP member {bad}"
+              print(f"{path}: {path.stat().st_size:,} bytes; ZIP and EPUB structure checks passed")
+          PY
+          cat build/biology-2e/report.json
+          cat build/concepts-biology/report.json
+
+      - name: Upload EPUB files
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenStax-Biology-EPUBs
+          path: |
+            build/Biology-2e.epub
+            build/Concepts-of-Biology.epub
+          if-no-files-found: error
+          retention-days: 30
