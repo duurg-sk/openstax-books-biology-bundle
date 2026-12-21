@@ -12,6 +12,7 @@ on:
       - "collections/**"
       - "modules/**"
       - "media/**"
+      - "scripts/**"
       - "cover/**"
       - ".github/workflows/build-epubs.yml"
 
