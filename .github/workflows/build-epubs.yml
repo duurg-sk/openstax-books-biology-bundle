@@ -47,8 +47,8 @@ jobs:
           mkdir -p build/biology-2e
           openstax-md . --out build/biology-2e --collection biology-2e --layout single --media copy --math dollar --with-deps --report build/biology-2e/report.json
           mapfile -t files < <(find build/biology-2e -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "Expected exactly one combined Markdown file for Biology 2e; found ${#files[@]}"
+          if [ "${#files[@]}" -lt 1 ]; then
+            echo "No Markdown output found for Biology 2e"
             find build/biology-2e -maxdepth 2 -type f -print
             exit 1
           fi
@@ -63,7 +63,7 @@ jobs:
 
           License: https://creativecommons.org/licenses/by-nc-sa/4.0/
           EOF
-          pandoc build/biology-2e/edition-notes.md "${files[0]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=.:build/biology-2e --epub-cover-image=cover/biology-2e-cover.jpg --metadata title="Biology 2e" --metadata author="OpenStax" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Biology-2e.epub
+          pandoc build/biology-2e/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=.:build/biology-2e --epub-cover-image=cover/biology-2e-cover.jpg --metadata title="Biology 2e" --metadata author="OpenStax" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Biology-2e.epub
 
       - name: Build Concepts of Biology EPUB
         shell: bash
@@ -72,8 +72,8 @@ jobs:
           mkdir -p build/concepts-biology
           openstax-md . --out build/concepts-biology --collection concepts-biology --layout single --media copy --math dollar --with-deps --report build/concepts-biology/report.json
           mapfile -t files < <(find build/concepts-biology -maxdepth 1 -type f -name '*.md' ! -name 'README.md' | sort)
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "Expected exactly one combined Markdown file for Concepts of Biology; found ${#files[@]}"
+          if [ "${#files[@]}" -lt 1 ]; then
+            echo "No Markdown output found for Concepts of Biology"
             find build/concepts-biology -maxdepth 2 -type f -print
             exit 1
           fi
@@ -88,7 +88,7 @@ jobs:
 
           License: https://creativecommons.org/licenses/by-nc-sa/4.0/
           EOF
-          pandoc build/concepts-biology/edition-notes.md "${files[0]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=.:build/concepts-biology --epub-cover-image=cover/concepts-biology-cover.jpg --metadata title="Concepts of Biology" --metadata author="Samantha Fowler; Rebecca Roush; James Wise" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Concepts-of-Biology.epub
+          pandoc build/concepts-biology/edition-notes.md "${files[@]}" --from=gfm+tex_math_dollars --to=epub3 --toc --toc-depth=3 --resource-path=.:build/concepts-biology --epub-cover-image=cover/concepts-biology-cover.jpg --metadata title="Concepts of Biology" --metadata author="Samantha Fowler; Rebecca Roush; James Wise" --metadata publisher="OpenStax, Rice University" --metadata lang=en --metadata rights="CC BY-NC-SA 4.0; OpenStax, Rice University" --output=build/Concepts-of-Biology.epub
 
       - name: Validate EPUB archives and report
         run: |
