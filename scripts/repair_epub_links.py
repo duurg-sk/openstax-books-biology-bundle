@@ -19,6 +19,9 @@ for epub_path, source_url in BOOKS:
     temporary = epub_path.with_suffix(".repaired.epub")
     repaired = 0
     with ZipFile(epub_path, "r") as source, ZipFile(temporary, "w") as target:
+        members_by_basename = {}
+        for member in source.namelist():
+            members_by_basename.setdefault(Path(member).name, []).append(member)
         for info in source.infolist():
             data = source.read(info.filename)
             if info.filename.endswith((".xhtml", ".html")):
