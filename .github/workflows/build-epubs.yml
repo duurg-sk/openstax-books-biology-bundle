@@ -103,6 +103,7 @@ jobs:
 
       - name: Validate EPUB archives and report
         run: |
+          python scripts/repair_epub_links.py
           python scripts/validate_epubs.py
           python - <<'PY'
           from pathlib import Path
