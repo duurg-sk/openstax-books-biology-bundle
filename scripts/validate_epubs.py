@@ -101,6 +101,7 @@ for book in BOOKS:
             fail(f"{path}: no reading-content XHTML documents")
 
         all_ids = {}
+        xhtml_roots = {}
         all_text = []
         heading_count = 0
         formula_image_count = 0
@@ -119,6 +120,7 @@ for book in BOOKS:
                 raise
             ids = {node.attrib["id"] for node in root.iter() if "id" in node.attrib}
             all_ids[xhtml_path] = ids
+            xhtml_roots[xhtml_path] = root
             all_text.append(" ".join(root.itertext()))
             heading_count += sum(1 for node in root.iter()
                                  if node.tag in {f"{{{NS['xhtml']}}}h1", f"{{{NS['xhtml']}}}h2",
@@ -147,6 +149,24 @@ for book in BOOKS:
         if len(toc_links) < book["min_toc_links"]:
             fail(f"{path}: table of contents unexpectedly short ({len(toc_links)} links)")
 
+        # Every local content hyperlink and fragment must resolve inside the EPUB.
+        internal_link_count = 0
+        broken_links = []
+        for source_path, root in xhtml_roots.items():
+            for link in root.iter(f"{{{NS['xhtml']}}}a"):
+                href = link.attrib.get("href", "")
+                if not href or href.startswith(("http:", "https:", "mailto:", "tel:", "data:")):
+                    continue
+                internal_link_count += 1
+                target, _, fragment = href.partition("#")
+                target_path = posixpath.normpath(posixpath.join(posixpath.dirname(source_path), target)) if target else source_path
+                if target_path not in names:
+                    broken_links.append(f"{source_path}: {href}")
+                elif fragment and target_path in all_ids and fragment not in all_ids[target_path]:
+                    broken_links.append(f"{source_path}: {href} (missing fragment)")
+        if broken_links:
+            fail(f"{path}: {len(broken_links)} broken internal hyperlinks; first: {broken_links[:8]}")
+
         # Every local TOC target and fragment must resolve inside the EPUB.
         nav_dir = posixpath.dirname(nav_path)
         for link in toc_links:
@@ -167,7 +187,7 @@ for book in BOOKS:
         print(
             f"{path}: PASS | {path.stat().st_size:,} bytes | "
             f"{len(xhtml_paths)} content XHTML | {heading_count} headings | "
-            f"{len(toc_links)} TOC links | "
+            f"{len(toc_links)} TOC links | {internal_link_count} internal links checked | "
             f"{sum(1 for item, _ in items.values() if item.attrib.get('media-type', '').startswith('image/'))} images | "
             f"{formula_image_count} vector equation images | no raw-TeX math spans | all manifest resources and image links present"
         )
