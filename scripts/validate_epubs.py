@@ -161,9 +161,9 @@ for book in BOOKS:
                 target, _, fragment = href.partition("#")
                 target_path = posixpath.normpath(posixpath.join(posixpath.dirname(source_path), target)) if target else source_path
                 if target_path not in names:
-                    broken_links.append(f"{source_path}: {href}")
+                    broken_links.append(f"{source_path}: {href} | text={''.join(link.itertext())[:120]}")
                 elif fragment and target_path in all_ids and fragment not in all_ids[target_path]:
-                    broken_links.append(f"{source_path}: {href} (missing fragment)")
+                    broken_links.append(f"{source_path}: {href} (missing fragment) | text={''.join(link.itertext())[:120]}")
         if broken_links:
             fail(f"{path}: {len(broken_links)} broken internal hyperlinks; first: {broken_links[:8]}")
 
