@@ -103,8 +103,8 @@ for book in BOOKS:
         all_ids = {}
         all_text = []
         heading_count = 0
-        math_count = 0
-        raw_math_count = 0
+        formula_image_count = 0
+        raw_formula_image_count = 0
         image_refs = 0
         for xhtml_path in xhtml_paths + [nav_path]:
             raw_xhtml = z.read(xhtml_path)
@@ -123,24 +123,25 @@ for book in BOOKS:
             heading_count += sum(1 for node in root.iter()
                                  if node.tag in {f"{{{NS['xhtml']}}}h1", f"{{{NS['xhtml']}}}h2",
                                                  f"{{{NS['xhtml']}}}h3", f"{{{NS['xhtml']}}}h4"})
-            math_count += sum(1 for node in root.iter() if node.tag == "{http://www.w3.org/1998/Math/MathML}math")
             for node in root.iter():
                 if node.tag == f"{{{NS['xhtml']}}}img":
                     src = node.attrib.get("src", "")
                     if src and not src.startswith(("http:", "https:", "data:")):
                         image_refs += 1
+                        if node.attrib.get("alt") == "Mathematical expression":
+                            formula_image_count += 1
                         target = posixpath.normpath(posixpath.join(posixpath.dirname(xhtml_path), src))
                         if target not in names:
                             fail(f"{path}: missing image referenced by XHTML: {target}")
                 if node.tag == f"{{{NS['xhtml']}}}span" and "math" in node.attrib.get("class", "").split():
-                    raw_math_count += 1
+                    raw_formula_image_count += 1
 
         if len([1 for item, _ in items.values() if item.attrib.get("media-type", "").startswith("image/")]) < book["min_images"]:
             fail(f"{path}: too few image assets in EPUB manifest")
-        if math_count < book["min_math"]:
-            fail(f"{path}: too few MathML equations ({math_count})")
-        if raw_math_count:
-            fail(f"{path}: {raw_math_count} formulas remain as Pandoc raw-TeX math spans")
+        if formula_image_count < book["min_math"]:
+            fail(f"{path}: too few rendered equation images ({formula_image_count})")
+        if raw_formula_image_count:
+            fail(f"{path}: {raw_formula_image_count} formulas remain as Pandoc raw-TeX math spans")
         if heading_count < book["min_headings"]:
             fail(f"{path}: too few chapter/section headings ({heading_count})")
         if len(toc_links) < book["min_toc_links"]:
@@ -168,5 +169,5 @@ for book in BOOKS:
             f"{len(xhtml_paths)} content XHTML | {heading_count} headings | "
             f"{len(toc_links)} TOC links | "
             f"{sum(1 for item, _ in items.values() if item.attrib.get('media-type', '').startswith('image/'))} images | "
-            f"{math_count} MathML equations | no raw-TeX math spans | all manifest resources and image links present"
+            f"{formula_image_count} vector equation images | no raw-TeX math spans | all manifest resources and image links present"
         )
