@@ -47,7 +47,7 @@ for root in ROOTS:
                         data = out.getvalue()
                         if len(data) < before * 0.92:
                             # Change the Markdown/resource extension and every reference safely.
-                            new_path = path.with_suffix(".jpg")
+                            new_path = path.with_name(path.stem + "-optimized.jpg")
                             if new_path.exists():
                                 raise RuntimeError(f"refusing to overwrite {new_path}")
                             new_path.write_bytes(data)
