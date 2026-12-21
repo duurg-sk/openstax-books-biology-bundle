@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 import os
+import posixpath
 
 XHTML = "http://www.w3.org/1999/xhtml"
 EPUB = "http://www.idpf.org/2007/ops"
@@ -32,9 +33,13 @@ for epub_path, source_url in BOOKS:
                     # Pandoc's image lightbox can retain the source Markdown
                     # path instead of the packaged EPUB resource path.
                     image_src = formula_images.get(Path(href).name)
-                    if href.endswith(".svg") and image_src:
-                        anchor.set("href", image_src)
-                        repaired += 1
+                    if href.endswith(".svg"):
+                        candidates = members_by_basename.get(Path(href).name, [])
+                        if len(candidates) == 1:
+                            image_src = posixpath.relpath(candidates[0], posixpath.dirname(info.filename))
+                        if image_src:
+                            anchor.set("href", image_src)
+                            repaired += 1
                     # OpenStax converter may leave a link to its intermediate
                     # Markdown source. Point that title/source link to OpenStax.
                     elif href.lower().endswith(".md"):
