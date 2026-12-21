@@ -21,7 +21,9 @@ function convert(tex, display, file) {
   try {
     const node = document.convert(tex.trim(), { display });
     const markup = adaptor.outerHTML(node);
-    if (!markup.includes("<math") || markup.includes("<merror")) throw new Error("MathJax returned invalid MathML");
+    if (!markup.includes("<math") || markup.includes("<merror")) {
+      throw new Error("MathJax returned invalid MathML");
+    }
     converted += 1;
     return display ? "\n\n" + markup + "\n\n" : markup;
   } catch (error) {
@@ -34,14 +36,14 @@ function convert(tex, display, file) {
 for (const file of process.argv.slice(2)) {
   let source = fs.readFileSync(file, "utf8");
   const fences = [];
-  source = source.replace(/(```[\\s\\S]*?```|~~~[\\s\\S]*?~~~)/g, (fence) => {
+  source = source.replace(/(\x60{3}[\s\S]*?\x60{3}|~~~[\s\S]*?~~~)/g, (fence) => {
     const token = "MATHFENCE" + fences.length + "TOKEN";
     fences.push(fence);
     return token;
   });
-  source = source.replace(/\\$\\$([\\s\\S]+?)\\$\\$/g, (_, tex) => convert(tex, true, file));
-  source = source.replace(/\\$(?!\\$)([^\\n$]+?)\\$(?!\\$)/g, (_, tex) => convert(tex, false, file));
-  source = source.replace(/MATHFENCE(\\d+)TOKEN/g, (_, index) => fences[Number(index)]);
+  source = source.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => convert(tex, true, file));
+  source = source.replace(/\$(?!\$)([^\n$]+?)\$(?!\$)/g, (_, tex) => convert(tex, false, file));
+  source = source.replace(/MATHFENCE(\d+)TOKEN/g, (_, index) => fences[Number(index)]);
   fs.writeFileSync(file, source);
 }
 
